@@ -81,7 +81,7 @@ webos_layers = [
 ('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=wrynose,commit=39feb5cd54a', ''),
 ('meta-webos-raspberrypi',    51, 'https://github.com/webosose/meta-webosose.git',          '', ''),
 ('meta-webos-virtualization', 53, 'https://github.com/webosose/meta-webosose.git',          '', ''),
-('meta-intel',          54, 'git://git.yoctoproject.org/meta-intel.git',       'branch=wrynose,commit=fcd2544222a', ''),
+('meta-intel',          54, 'https://git.yoctoproject.org/meta-intel',       'branch=wrynose,commit=fcd2544222a', ''),
 ('meta-webos-intel',          56, 'https://github.com/tuxasdeveloper/meta-webosose.git',       '', ''),
 
 ('meta-security',             76, 'https://git.yoctoproject.org/git/meta-security',         'branch=wrynose,commit=3b3a25cf5d2', ''),
