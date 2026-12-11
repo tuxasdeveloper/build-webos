@@ -18,7 +18,7 @@
 #set -x
 
 # Some constants
-SCRIPT_VERSION="6.11.2"
+SCRIPT_VERSION="6.11.10"
 SCRIPT_NAME=`basename $0`
 AUTHORITATIVE_OFFICIAL_BUILD_SITE="rpt"
 
@@ -114,6 +114,7 @@ OPTIONS:
   -B, --buildhistory-ref   Branch where to push buildhistory
                            for repositories on gerrit it should start with refs/heads
                            replaces detecting it from JOB_NAME and JENKINS_URL
+  -C, --codename           Codename, replaces detecting it from JOB_NAME
   -V, --version            Show script version
   -h, --help               Print this help message
 !
@@ -220,8 +221,33 @@ function unset_buildhistory_commit {
 }
 
 function set_buildhistory_commit {
-  [ -f webos-local.conf ] && sed -i '/BUILDHISTORY_COMMIT/d' webos-local.conf
-  echo "BUILDHISTORY_COMMIT = \"1\"" >> webos-local.conf
+  if [ -n "${BUILD_BUILDHISTORY_PUSH_REF}" ]; then
+    [ -f webos-local.conf ] && sed -i '/BUILDHISTORY_COMMIT/d' webos-local.conf
+    echo "BUILDHISTORY_COMMIT = \"1\"" >> webos-local.conf
+  fi
+}
+
+function copy_webos_bom {
+  MACHINE=$1
+  I=$2
+  F=$3
+  BASE_BOM=`git describe --always --match "builds/${BUILD_CODENAME}/*" | awk -F"-" '{print $1}' | awk -F"/" '{print $NF}'`
+  if ( echo "${BASE_BOM}" | grep -qE "^[0-9]+$" ); then
+    [ -d ${ARTIFACTS}/${MACHINE}/${I} ] || mkdir -p ${ARTIFACTS}/${MACHINE}/${I}
+    echo "copy_webos_bom"
+
+    wget "http://webosimg.lge.com/images/${DISTRO}-${BUILD_CODENAME}-official-${MACHINE}/${BASE_BOM}/${MACHINE}/${I}/webos-bom.json" -O "${ARTIFACTS}/${MACHINE}/${I}/${F}"
+    if [ $? -ne 0 ]; then
+      echo "Failed to download ${F}"
+      return 1
+    fi
+    wget "http://webosimg.lge.com/images/${DISTRO}-${BUILD_CODENAME}-official-${MACHINE}/${BASE_BOM}/${MACHINE}/${I}/webos-bom-full.json" -O "${ARTIFACTS}/${MACHINE}/${I}/webos-bom-full-before.json"
+    wget "http://webosimg.lge.com/images/${DISTRO}-${BUILD_CODENAME}-official-${MACHINE}/${BASE_BOM}/${MACHINE}/${I}/webos-compile-option.json" -O "${ARTIFACTS}/${MACHINE}/${I}/webos-compile-option-before.json"
+    wget "http://webosimg.lge.com/images/${DISTRO}-${BUILD_CODENAME}-official-${MACHINE}/${BASE_BOM}/${MACHINE}/${I}/webos-common-compile-option.json" -O "${ARTIFACTS}/${MACHINE}/${I}/webos-common-compile-option-before.json"
+    ls "${ARTIFACTS}/${MACHINE}/${I}"
+  else
+    return 1
+  fi
 }
 
 function generate_webos_bom {
@@ -231,6 +257,8 @@ function generate_webos_bom {
 
   rm -f webos-bom.json
   rm -f webos-bom-sort.json
+  rm -f webos-bom-full.json
+  rm -f webos-bom-full-sort.json
   rm -f webos-compile-option.json
   rm -f webos-compile-option-sort.json
   rm -f webos-common-compile-option.json
@@ -238,6 +266,7 @@ function generate_webos_bom {
   /usr/bin/time -f "$TIME_STR" bitbake --runall=write_bom_data ${I} 2>&1 | tee /dev/stderr | grep '^TIME:' >> ${BUILD_TIME_LOG}
   [ -d ${ARTIFACTS}/${MACHINE}/${I} ] || mkdir -p ${ARTIFACTS}/${MACHINE}/${I}
   sort webos-bom.json > webos-bom-sort.json
+  sort webos-bom-full.json > webos-bom-full-sort.json
   sort webos-compile-option.json > webos-compile-option-sort.json
   if [[ "${F}" =~ "before" ]]; then
     COMPILE_SUFFIX="-before"
@@ -246,6 +275,7 @@ function generate_webos_bom {
   fi
   sed -e '1s/^{/[{/' -e '$s/,$/]/' webos-compile-option-sort.json > ${ARTIFACTS}/${MACHINE}/${I}/webos-compile-option${COMPILE_SUFFIX}.json
   cp webos-common-compile-option.json ${ARTIFACTS}/${MACHINE}/${I}/webos-common-compile-option${COMPILE_SUFFIX}.json
+  sed -e '1s/^{/[{/' -e '$s/,$/]/' webos-bom-full-sort.json > ${ARTIFACTS}/${MACHINE}/${I}/webos-bom-full${COMPILE_SUFFIX}.json
   sed -e '1s/^{/[{/' -e '$s/,$/]/' webos-bom-sort.json > ${ARTIFACTS}/${MACHINE}/${I}/${F}
 }
 
@@ -323,12 +353,14 @@ function add_buildhistory_artifacts {
   BHMACHINE=`echo ${MACHINE} | sed 's/-/_/g'`
   if ls buildhistory/sdk/*/${I} >/dev/null 2>/dev/null; then
     if [ -n "${SDKMACHINE}" ] ; then
-      for d in buildhistory/sdk/${I}-${SDKMACHINE}-*; do
-        [ -d ${ARTIFACTS}/${SDKMACHINE}/${MACHINE} ] || mkdir -p ${ARTIFACTS}/${SDKMACHINE}/${MACHINE}/
-        cp -a $d/${I} ${ARTIFACTS}/${SDKMACHINE}/${MACHINE}/
+      for MACHINE in ${BMACHINES}; do
+        for d in buildhistory/sdk/${DISTRO}-sdk-${I}-${SDKMACHINE}-*-${MACHINE}; do
+          [ -d ${ARTIFACTS}/${SDKMACHINE}/${MACHINE} ] || mkdir -p ${ARTIFACTS}/${SDKMACHINE}/${MACHINE}
+          cp -a $d/${I} ${ARTIFACTS}/${SDKMACHINE}/${MACHINE}/
+        done
       done
     else
-      for d in buildhistory/sdk/${I}-*-${BHMACHINE}; do
+      for d in buildhistory/sdk/${DISTRO}-sdk-${I}-*-${MACHINE}; do
         [ -d ${ARTIFACTS}/${MACHINE} ] || mkdir -p ${ARTIFACTS}/${MACHINE}/
         cp -a $d/${I} ${ARTIFACTS}/${MACHINE}/
       done
@@ -350,16 +382,10 @@ function add_buildhistory_artifacts {
       ln -vnf ${ARTIFACTS}/${MACHINE}/${I}/build-id.txt ${ARTIFACTS}/build-id.txt
     fi
     ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/image-info.txt ${ARTIFACTS}/${MACHINE}/${I}/image-info.txt
-    ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/files-in-image.txt ${ARTIFACTS}/${MACHINE}/${I}/files-in-image.txt
+    ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/files-in-image* ${ARTIFACTS}/${MACHINE}/${I}/
     ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/installed-packages.txt ${ARTIFACTS}/${MACHINE}/${I}/installed-packages.txt
     ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/installed-package-names.txt ${ARTIFACTS}/${MACHINE}/${I}/installed-package-names.txt
     ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/installed-package-sizes.txt ${ARTIFACTS}/${MACHINE}/${I}/installed-package-sizes.txt
-    if [ -d buildhistory/images/${BHMACHINE}/glibc/${I}/ls2_api ] ; then
-      cd buildhistory
-      git diff HEAD~1 HEAD images/${BHMACHINE}/glibc/${I}/ls2_api > ${ARTIFACTS}/${MACHINE}/${I}/ls2_api_diff.txt
-      cd -
-    fi
-
     if [ -e buildhistory/images/${BHMACHINE}/glibc/${I}/installed-package-file-sizes.txt ] ; then
       ln -vn buildhistory/images/${BHMACHINE}/glibc/${I}/installed-package-file-sizes.txt ${ARTIFACTS}/${MACHINE}/${I}/installed-package-file-sizes.txt
     fi
@@ -400,16 +426,20 @@ function move_artifacts {
     mkdir -p "${ARTIFACTS}/${MACHINE}/${I}" || true
     # we store only tar.gz, vmdk.zip and .epk images
     # and we don't publish kernel images anymore
-    if ls BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk >/dev/null 2>/dev/null; then
-      if type zip >/dev/null 2>/dev/null; then
-        # zip vmdk images if they exists
-        find BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk -exec zip -j {}.zip {} \;
-        ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk.zip ${ARTIFACTS}/${MACHINE}/${I}/
-      else
-        # report failure and publish vmdk
-        echo "ERROR: ${SCRIPT_NAME}-${SCRIPT_VERSION} zip utility isn't installed on the build server" >&2
-        RESULT+=1
-        ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk ${ARTIFACTS}/${MACHINE}/${I}/
+    if ls BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk* >/dev/null 2>/dev/null; then
+      if ls BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk >/dev/null 2>/dev/null; then
+        if type zip >/dev/null 2>/dev/null; then
+          # zip vmdk images if they exists
+          find BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk -exec zip -j {}.zip {} \;
+          ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk.zip ${ARTIFACTS}/${MACHINE}/${I}/
+        else
+          # report failure and publish vmdk
+          echo "ERROR: ${SCRIPT_NAME}-${SCRIPT_VERSION} zip utility isn't installed on the build server" >&2
+          RESULT+=1
+          ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk ${ARTIFACTS}/${MACHINE}/${I}/
+        fi
+      elif ls BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk.gz >/dev/null 2>/dev/null; then
+        ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.vmdk.gz ${ARTIFACTS}/${MACHINE}/${I}/
       fi
       # copy webosvbox if we've built vmdk image
       if [ -e meta-webosose/meta-webos/scripts/webosvbox -a ! -e ${ARTIFACTS}/${MACHINE}/webosvbox ] ; then
@@ -494,12 +524,23 @@ function move_artifacts {
       if ls    BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.zip >/dev/null 2>/dev/null; then
         ln -vn BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.zip ${ARTIFACTS}/${MACHINE}/${I}/
       fi
-    elif ls BUILD/deploy/sdk/${I}-*-${SDKMACHINE}-*.sh >/dev/null 2>/dev/null; then
-      [ -d ${ARTIFACTS}/${SDKMACHINE} ] || mkdir -p ${ARTIFACTS}/${SDKMACHINE}
-      ln -vn BUILD/deploy/sdk/${I}-*-${SDKMACHINE}-*.sh ${ARTIFACTS}/${SDKMACHINE}/
-    elif ls BUILD/deploy/sdk/${I}-*-${BHMACHINE}-*.sh >/dev/null 2>/dev/null; then
-      [ -d ${ARTIFACTS}/${MACHINE}/${I} ] || mkdir -p ${ARTIFACTS}/${MACHINE}/${I}
-      ln -vn BUILD/deploy/sdk/${I}-*-${BHMACHINE}-*.sh ${ARTIFACTS}/${MACHINE}/${I}/
+    elif ls BUILD/deploy/sdk/${DISTRO}-sdk-${I}-*-${MACHINE}-*.sh >/dev/null 2>/dev/null; then
+      if [ -n "${SDKMACHINE}" ] ; then
+        for MACHINE in ${BMACHINES}; do
+          local DEST_DIR=${ARTIFACTS}/${SDKMACHINE}/${MACHINE}/${I}/
+          [ -d ${DEST_DIR} ] || mkdir -p ${DEST_DIR}
+          for ext in sh host.manifest target.manifest testdata.json; do
+            ln -vn BUILD/deploy/sdk/${DISTRO}-sdk-${I}-${SDKMACHINE}-*-${MACHINE}-*.${ext} ${DEST_DIR}
+          done
+          rmdir --ignore-fail-on-non-empty ${ARTIFACTS}/${MACHINE}/${I} ${ARTIFACTS}/${MACHINE}
+        done
+      else
+        local DEST_DIR=${ARTIFACTS}/${MACHINE}/${I}/
+        [ -d ${DEST_DIR} ] || mkdir -p ${DEST_DIR}
+        for ext in sh host.manifest target.manifest testdata.json; do
+          ln -vn BUILD/deploy/sdk/${DISTRO}-sdk-${I}-*-${MACHINE}-*.${ext} ${DEST_DIR}
+        done
+      fi
     else
       echo "WARN: No ${I} images with recognized IMAGE_FSTYPES found to copy as build artifacts"
     fi
@@ -520,6 +561,22 @@ function move_artifacts {
       ln -vn BUILD/deploy/images/${MACHINE}/${I}-cve.json ${ARTIFACTS}/${MACHINE}/${I}/cve.json
     else
       echo "WARN: No cve.json to copy as build artifacts"
+    fi
+
+    if ls    BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.spdx.* >/dev/null 2>/dev/null; then
+      for SPDX in BUILD/deploy/images/${MACHINE}/${I}-${MACHINE}-*.spdx.*; do
+        if echo $SPDX | grep -q "${WEBOS_DISTRO_BUILD_ID}"; then
+          ln -vn $(readlink -f ${SPDX}) ${ARTIFACTS}/${MACHINE}/${I}/
+        fi
+      done
+    else
+      echo "WARN: No spdx files to copy as build artifacts"
+    fi
+
+    if ls    BUILD/deploy/images/${MACHINE}/${I}-checksec.json >/dev/null 2>/dev/null; then
+      ln -vn BUILD/deploy/images/${MACHINE}/${I}-checksec.json ${ARTIFACTS}/${MACHINE}/${I}/checksec.json
+    else
+      echo "WARN: No checksec.json to copy as build artifacts"
     fi
 
     # delete possibly empty directories
@@ -547,7 +604,7 @@ function move_artifacts {
   add_md5sums_and_buildhistory_artifacts
 }
 
-TEMP=`getopt -o I:T:M:S:j:J:B:u:bshV --long images:,targets:,machines:,scp-url:,site:,jenkins:,job:,buildhistory-ref:,bom,only-bom,signatures,help,version \
+TEMP=`getopt -o I:T:M:S:j:J:B:u:C:bsohV --long images:,targets:,machines:,scp-url:,site:,jenkins:,job:,buildhistory-ref:,codename:,bom,only-bom,signatures,help,version \
      -n $(basename $0) -- "$@"`
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 2 ; fi
@@ -565,6 +622,7 @@ while true ; do
     -J|--job) BUILD_JOB="$2" ; shift 2 ;;
     -B|--buildhistory-ref) BUILD_BUILDHISTORY_PUSH_REF="$2" ; shift 2 ;;
     -u|--scp-url) URL="$2" ; shift 2 ;;
+    -C|--codename) BUILD_CODENAME="$2" ; shift 2 ;;
     -b|--bom) CREATE_BOM="Y" ; shift ;;
     -o|--only-bom) CREATE_BOM="O" ; shift ;;
     -s|--signatures) SIGNATURES="Y" ; shift ;;
@@ -636,6 +694,10 @@ if [ -n "${CREATE_BOM}" -a -n "${BMACHINES}" ]; then
   for MACHINE in ${BMACHINES}; do
     filter_images
     for I in ${FILTERED_IMAGES} ${TARGETS}; do
+      if [ "${BOM_FILE_SUFFIX}" = "-before" ] ; then
+        copy_webos_bom "${MACHINE}" "${I}" "webos-bom${BOM_FILE_SUFFIX}.json" && continue
+        echo "copy_webos_bom from webosimg.lge.com failed"
+      fi
       generate_webos_bom "${MACHINE}" "${I}" "webos-bom${BOM_FILE_SUFFIX}.json"
     done
   done
