@@ -58,32 +58,32 @@ Machines = ['qemux86', 'qemux86-64', 'qemuarm', 'raspberrypi3', 'raspberrypi3-64
 # github.com/openembedded repositories are read-only mirrors of the authoritative
 # repositories on git.openembedded.org
 webos_layers = [
-('bitbake',                   -1, 'https://github.com/openembedded/bitbake.git',            'branch=2.8,commit=aa0e540fc31', ''),
+('bitbake',                   -1, 'https://github.com/openembedded/bitbake.git',            'branch=2.18,commit=6e260eb6ab1', ''),
 
-('meta',                       5, 'https://github.com/openembedded/openembedded-core.git',  'branch=scarthgap,commit=37835788d07', 'oe-core'),
+('meta',                       5, 'https://github.com/openembedded/openembedded-core.git',  'branch=wrynose,commit=1dc4b90903b', 'oe-core'),
 
-('meta-oe',                   10, 'https://github.com/openembedded/meta-openembedded.git',  'branch=scarthgap,commit=dda0d533260', 'meta-oe'),
+('meta-oe',                   10, 'https://github.com/openembedded/meta-openembedded.git',  'branch=wrynose,commit=e720cf76b3', 'meta-oe'),
 ('meta-multimedia',           11, 'https://github.com/openembedded/meta-openembedded.git',  '', 'meta-oe'),
 ('meta-networking',           12, 'https://github.com/openembedded/meta-openembedded.git',  '', 'meta-oe'),
 ('meta-python',               13, 'https://github.com/openembedded/meta-openembedded.git',  '', 'meta-oe'),
 ('meta-filesystems',          14, 'https://github.com/openembedded/meta-openembedded.git',  '', 'meta-oe'),
 
-('meta-clang',                15, 'https://github.com/kraj/meta-clang.git',                 'branch=scarthgap,commit=8c77b427408', ''),
-('meta-virtualization',       16, 'https://git.yoctoproject.org/git/meta-virtualization',   'branch=scarthgap,commit=2ec66285d05', ''),
+('meta-clang',                15, 'https://github.com/kraj/meta-clang.git',                 'branch=wrynose,commit=ef0d22f21910', ''),
+('meta-virtualization',       16, 'https://git.yoctoproject.org/git/meta-virtualization',   'branch=wrynose,commit=964b5c0f2bc', ''),
 
-('meta-qt6',                  20, 'https://code.qt.io/yocto/meta-qt6.git',                  'branch=6.8.1,commit=v6.8.1', ''),
+('meta-qt6',                  20, 'https://code.qt.io/yocto/meta-qt6.git',                  'branch=6.11.3,commit=d4992f3ba88', ''),
 
 ('meta-webos-backports-5.1',  34, 'https://github.com/webosose/meta-webosose.git',          '', ''),
 ('meta-webos-backports-5.2',  35, 'https://github.com/webosose/meta-webosose.git',          '', ''),
 
 ('meta-webos',                40, 'https://github.com/webosose/meta-webosose.git',          'branch=master,commit=d7ed46c33c5', ''),
 
-('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=scarthgap,commit=6df7e028a2', ''),
+('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=wrynose,commit=39feb5cd54a', ''),
 ('meta-webos-raspberrypi',    51, 'https://github.com/webosose/meta-webosose.git',          '', ''),
 ('meta-webos-virtualization', 53, 'https://github.com/webosose/meta-webosose.git',          '', ''),
-('meta-intel',          54, 'git://git.yoctoproject.org/meta-intel.git',       'branch=kirkstone,commit=bb7c7b0', ''),
-('meta-acrn',          55, 'https://github.com/intel/meta-acrn.git',       'branch=kirkstone,commit=5021d03', ''),
+('meta-intel',          54, 'git://git.yoctoproject.org/meta-intel.git',       'branch=wrynose,commit=fcd2544222a', ''),
+('meta-acrn',          55, 'https://github.com/intel/meta-acrn.git',       'branch=master,commit=833d5bde11e', ''),
 ('meta-webos-intel',          56, 'https://github.com/tuxasdeveloper/meta-webosose.git',       '', ''),
 
-('meta-security',             76, 'https://git.yoctoproject.org/git/meta-security',         'branch=scarthgap,commit=bc865c5276c', ''),
+('meta-security',             76, 'https://git.yoctoproject.org/git/meta-security',         'branch=wrynose,commit=3b3a25cf5d2', ''),
 ]
