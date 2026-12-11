@@ -467,7 +467,7 @@ def write_bblayers_conf(sourcedir):
             topdir = layer["location"]
         else:
             topdir = "${TOPDIR}"
-        layer_name = layer["name"].replace('-','_').upper()
+        layer_name = layer["name"].replace('-','_').replace('.','_').upper()
 
         if "collection_path" not in layer:
             logger.error("Layer %s doesn't exist at all or local.conf file wasn't found inside" % layer["name"])

@@ -474,7 +474,6 @@ CONF_VERSION = "2"
 #INHERIT += "${ARCHIVER_CLASS}"
 
 # Other local settings
-TCLIBCAPPEND := ""
 
 include ${HOME}/webos-global.conf
 include ${TOPDIR}/webos-local.conf
