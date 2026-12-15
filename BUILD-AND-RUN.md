@@ -97,9 +97,13 @@ Hardware testing of this image has not been done from this checkout.
 - Updated components: node-red 5.0.10, telegraf 1.39.3, pulseaudio 17.0, tensorflow-lite 2.22.0
   (XNNPACK is built in; the separate `xnnpack` recipe is removed), ComputeLibrary 53.3.3,
   armnn 26.12 and others. See `git log` in `meta-webosose`.
-- QEMU display fixes in `luna-surfacemanager`: XRGB framebuffer format (virtio-gpu rejects ARGB)
-  and a fixed screen mode taken from the configured geometry, so the screen no longer follows
-  the QEMU window size.
+- QEMU display fixes: XRGB framebuffer format (virtio-gpu rejects ARGB) and a fixed screen mode
+  taken from the configured geometry, so the screen no longer follows the QEMU window size.
+  `luna-surfacemanager`'s `eglfs_kms_webos.env` reads `WEBOS_COMPOSITOR_OUTPUT_FORMAT` and
+  `WEBOS_COMPOSITOR_MODE_FROM_GEOMETRY`; on QEMU machines only, `auto-luna-surface-manager` sets
+  them in `/etc/surface-manager.d/product.env`. Other machines (Raspberry Pi 5) are unchanged.
+- protobuf no longer depends on jsoncpp (only its conformance tests used it), which fixes the
+  `wam-clang` sysroot clash with `jsoncpp-clang`.
 - Swipe-up-to-home fix: `TouchHotspot.qml` checks the swipe distance on release, because the
   QEMU USB tablet does not deliver move events while the button is held.
 
