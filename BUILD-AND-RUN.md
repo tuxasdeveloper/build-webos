@@ -61,8 +61,9 @@ basehash errors. Edit in a separate checkout and copy the files in afterwards.
 Output:
 
 - `BUILD/deploy/images/qemux86-64/webos-image-qemux86-64-master-<date>.wic.vmdk`
-- `BUILD/deploy/images/raspberrypi5/webos-image-raspberrypi5-*.wic.*` (flash to an SD card).
-  The Pi 5 build was paused part-way through Chromium when this was written, so no Pi 5 image exists yet.
+- `BUILD/deploy/images/raspberrypi5/webos-image-raspberrypi5-master-<date>.wic.bz2` and `.wic.bmap`
+  (flash to an SD card). Each build rewrites the files in the deploy folder; copy the image
+  elsewhere if you want to keep it.
 
 ## 5. Run in QEMU
 
@@ -89,8 +90,40 @@ Using the UI in QEMU:
 
 ## 6. Raspberry Pi 5
 
-Write the `.wic.*` image to an SD card (for example with `bmaptool` or Raspberry Pi Imager) and boot.
-Hardware testing of this image has not been done from this checkout.
+Write the image to an SD card. Check the device name with `lsblk` first, and unmount its partitions:
+
+```bash
+cd BUILD/deploy/images/raspberrypi5
+sudo bmaptool copy webos-image-raspberrypi5-master-<date>.wic.bz2 /dev/sdX
+# without bmap-tools:
+bzcat webos-image-raspberrypi5-master-<date>.wic.bz2 | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Tested on a Raspberry Pi 5 (8 GB) with an HDMI monitor: boot to the home launcher in about
+25 seconds (about 7 seconds to `multi-user.target`), video and YouTube play, Ethernet works.
+The first boot takes longer, because webOS creates the var, db and media partitions.
+
+- SSH: `ssh root@<pi-address>` (no password). It answers about a minute after the UI on the first boot.
+- The UI runs at 1920x1080 on any monitor that offers that mode.
+- Boot messages on HDMI: add `console=tty1` to `cmdline.txt` on the boot partition. The screen
+  freezes for a moment when vc4 takes over from the firmware framebuffer, then the UI starts.
+- The root partition is mounted with `rootflags=noload` (no ext4 journal replay): changes made to
+  `/` on a running board can be lost at the next boot. `/etc` is an overlay on the media partition
+  that is mounted after early boot, so files in `/etc/modules-load.d` are not seen by
+  `systemd-modules-load`; use `/usr/lib/modules-load.d`.
+
+Pi 5 settings in `meta-webos-raspberrypi` (why each is needed):
+
+| Setting | Why |
+|---|---|
+| `VC4DTBO = "vc4-kms-v3d"` | The Pi 5 has no firmware KMS; `vc4-fkms-v3d` (used for older Pis) gives no display. |
+| `[pi5]` in `config.txt`: `max_framebuffers=2`, `disable_fw_kms_setup=1` | As in Raspberry Pi OS. |
+| `CONFIG_DRM_VC4=m` (`vc4-module.cfg`) | Built-in vc4 binds before the BCM2712 IOMMU is ready and the boot hangs ("late IOMMU probe"). |
+| 4 KB pages (`pagesize-4k.cfg`, kernel `6.18.33-v8`) | DB8 preloads jemalloc, which crashes with SIGBUS on the default 16 KB-page Pi 5 kernel. |
+| Modules `vc4`, `v3d`, `i2c-brcmstb`, `snd-soc-hdmi-codec`, `brcmfmac-cyw` | `webos-rpi.inc` installs modules one by one. Without `i2c-brcmstb` (HDMI DDC) vc4 never finishes and `surface-manager-daemon` waits 90 s for a display; without `brcmfmac-cyw` there is no `wlan0`. |
+| `i2c-brcmstb` in `KERNEL_MODULE_AUTOLOAD` | Loaded with vc4 from `/usr/lib/modules-load.d`; udev did not load it in time. |
+| `WEBOS_COMPOSITOR_MODE_FROM_GEOMETRY=1` (`auto-luna-surface-manager.bbappend`) | Sets the HDMI mode to the 1920x1080 UI size instead of the monitor's native mode (for example 2560x1080), which left a seam. |
+| Wi-Fi firmware links | Left to meta-raspberrypi, which points them at `cypress/cyfmac43455-sdio-standard.bin`. |
 
 ## 7. Changes in this branch that matter when running
 
@@ -100,8 +133,8 @@ Hardware testing of this image has not been done from this checkout.
 - QEMU display fixes: XRGB framebuffer format (virtio-gpu rejects ARGB) and a fixed screen mode
   taken from the configured geometry, so the screen no longer follows the QEMU window size.
   `luna-surfacemanager`'s `eglfs_kms_webos.env` reads `WEBOS_COMPOSITOR_OUTPUT_FORMAT` and
-  `WEBOS_COMPOSITOR_MODE_FROM_GEOMETRY`; on QEMU machines only, `auto-luna-surface-manager` sets
-  them in `/etc/surface-manager.d/product.env`. Other machines (Raspberry Pi 5) are unchanged.
+  `WEBOS_COMPOSITOR_MODE_FROM_GEOMETRY`; on QEMU machines `auto-luna-surface-manager` sets both
+  in `/etc/surface-manager.d/product.env`, and on the Raspberry Pi 5 it sets `WEBOS_COMPOSITOR_MODE_FROM_GEOMETRY`.
 - protobuf no longer depends on jsoncpp (only its conformance tests used it), which fixes the
   `wam-clang` sysroot clash with `jsoncpp-clang`.
 - Swipe-up-to-home fix: `TouchHotspot.qml` checks the swipe distance on release, because the
@@ -115,3 +148,7 @@ Hardware testing of this image has not been done from this checkout.
 | Emergency mode at boot | The disk must be SCSI/SATA (`/dev/sda`); the image's fstab expects it. |
 | Swipe from the bottom does nothing | The screen size differs from the UI size. Check `journalctl -b | grep "apply output geometry"`. |
 | `basehash` errors | A recipe changed while bitbake was running. Re-run the build. |
+| Pi 5: only the four Raspberry Pi logos | Boot messages go to serial only. Add `console=tty1` to `cmdline.txt` to see them on HDMI. |
+| Pi 5: screen freezes at about 2 s, UI after 90 s or never | vc4 is waiting for HDMI DDC: check `lsmod | grep i2c_brcmstb` and `cat /sys/kernel/debug/devices_deferred` (mount debugfs first). |
+| Pi 5: DB8 services fail with `status=7/BUS` | The kernel uses 16 KB pages. The 4 KB-page kernel reports `6.18.33-v8` in `uname -r`. |
+| Pi 5: no `wlan0` | `dmesg | grep brcmf`: firmware error -2 means a broken firmware link; `mod=cyw: failed` means `brcmfmac-cyw` is missing. |
