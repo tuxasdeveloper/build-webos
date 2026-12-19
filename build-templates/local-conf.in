@@ -246,6 +246,13 @@ BB_FETCH_PREMIRRORONLY := "@fetchpremirroronly@"
 # mirror tarballs
 BB_GENERATE_MIRROR_TARBALLS := "@generatemirrortarballs@"
 
+# Fetch gmp from the Yocto source mirror first. When a download from
+# gmplib.org is cut off, wget resumes it and gmplib.org returns the
+# remaining bytes from the wrong offset, so the tarball fails its checksum.
+# Bitbake then tries the Yocto mirror with "wget --continue" on that
+# full-size file, gets "416 already retrieved" and stops with the bad copy.
+PREMIRRORS:prepend = "https://gmplib.org/download/.* https://downloads.yoctoproject.org/mirror/sources/ \n"
+
 #
 # Shared-state files from other locations
 #
