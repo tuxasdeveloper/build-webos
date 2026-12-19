@@ -53,7 +53,7 @@
 Distribution = "webos"
 
 # Supported MACHINE-s
-Machines = ['qemux86', 'qemux86-64', 'qemuarm', 'raspberrypi3', 'raspberrypi3-64', 'raspberrypi4', 'raspberrypi4-64', 'raspberrypi5', 'intel-corei7-64']
+Machines = ['qemux86', 'qemux86-64', 'qemuarm', 'raspberrypi3', 'raspberrypi3-64', 'raspberrypi4', 'raspberrypi4-64', 'raspberrypi5', 'intel-corei7-64', 'wsl2']
 
 # github.com/openembedded repositories are read-only mirrors of the authoritative
 # repositories on git.openembedded.org
@@ -77,6 +77,10 @@ webos_layers = [
 
 ('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=wrynose,commit=39feb5cd54a', ''),
 ('meta-webos-raspberrypi',    51, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
+('meta-wsl2',                 50, 'https://github.com/tuxasdeveloper/meta-wsl2.git',        'branch=wrynose,commit=c54066c', ''),
+('meta-webos-wsl2',           52, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
+('meta-flutter',              12, 'https://github.com/meta-flutter/meta-flutter.git',     'branch=wrynose,commit=4046ec4d5f1f', ''),
+('meta-webos-flutter',        55, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
 ('meta-webos-virtualization', 53, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
 ('meta-intel',          54, 'https://git.yoctoproject.org/meta-intel',       'branch=wrynose,commit=fcd2544222a', ''),
 ('meta-webos-intel',    56, 'https://github.com/tuxasdeveloper/meta-webos-intel.git', 'branch=main,commit=65663ed', ''),

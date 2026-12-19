@@ -24,7 +24,7 @@ The layers come from `weboslayers.py`. `meta-webosose` is taken from the
 ```bash
 git clone https://github.com/tuxasdeveloper/build-webos.git
 cd build-webos
-git checkout Wrynose
+git checkout wrynose             # the default branch
 ./mcf -p 0 -b 0 qemux86-64      # fetches and configures the layers
 ```
 

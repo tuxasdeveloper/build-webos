@@ -2,6 +2,10 @@
 
 This repository contains the top level code that aggregates the various [OpenEmbedded](http://openembedded.org) layers into a whole from which [webOS Open Source Edition (OSE)](https://www.webosose.org/) images can be built.
 
+## Run webOS OSE on Windows with WSL2
+
+See the [WSL2 build and setup guide](docs/WSL.md) for installation, GPU startup, SSH and ares CLI.
+
 ## Prerequisites
 
 Before you begin, make sure that you prepare the target device and systems that meet the [System Requirements](https://www.webosose.org/docs/guides/setup/system-requirements/).
