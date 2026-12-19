@@ -2,9 +2,62 @@
 
 This repository contains the top level code that aggregates the various [OpenEmbedded](http://openembedded.org) layers into a whole from which [webOS Open Source Edition (OSE)](https://www.webosose.org/) images can be built.
 
-## Run webOS OSE on Windows with WSL2
+## Build and run webOS OSE on Windows with WSL2
 
-See the [WSL2 build and setup guide](docs/WSL.md) for installation, GPU startup, SSH and ares CLI.
+webOS OSE also runs as a native WSL2 distribution, with no QEMU or virtual machine image. The webOS compositor is a WSLg window, Chromium and the UI draw on the Windows GPU through Mesa's Direct3D 12 driver, systemd manages the services and audio plays through the default Windows output. The distribution is built from the same layers as the Raspberry Pi 5 and QEMU images, with the `wsl2` machine.
+
+<table>
+  <tr>
+    <td><img src="docs/images/webos-wsl/webos-home.png" alt="webOS OSE home screen in a WSLg window"></td>
+    <td><img src="docs/images/webos-wsl/webos-apps.png" alt="webOS OSE app launcher"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/webos-wsl/webos-settings.png" alt="webOS OSE Settings"></td>
+    <td><img src="docs/images/webos-wsl/webos-youtube.png" alt="YouTube playing in webOS OSE"></td>
+  </tr>
+</table>
+
+### What you need
+
+- **To build:** a Linux x86-64 host that meets the [System Requirements](https://www.webosose.org/docs/guides/setup/system-requirements/). Chromium is built from source, so the first build takes many hours and a lot of disk space.
+- **To run:** Windows with WSL 2.4.4 or newer (`wsl --version`), WSLg, and a GPU driver with WSL support. The image has been run on an Intel HD Graphics 630.
+
+### 1. Build the image on Linux
+
+``` bash
+$ git clone https://github.com/tuxasdeveloper/build-webos.git
+$ cd build-webos
+$ git checkout -t origin/Wrynose
+
+$ sudo scripts/prerequisites.sh
+$ ./mcf -p 0 -b 0 wsl2
+
+$ source oe-init-build-env
+$ MACHINE=wsl2 bitbake webos-image
+```
+
+The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name. When the build finishes, `BUILD/deploy/images/wsl2/` contains the two files you need:
+
+- `webos-image-qemux86-64.tar.gz`: the root file system of the distribution
+- `setup-webos-wsl.ps1`: the Windows installer
+
+### 2. Install on Windows
+
+Copy both files into one folder on the Windows machine and run, in PowerShell:
+
+``` powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-webos-wsl.ps1
+```
+
+The script installs the distribution as `webOS` with systemd, adds a webOS OSE icon to the Start menu and Windows Terminal, and creates the **webOS OSE (GUI)** shortcut. Use that shortcut to start the GUI. To replace an existing installation, add `-Force`.
+
+### 3. Use it
+
+- Press **F11** to toggle fullscreen. The webOS screen scales to the window, so the Home gesture (drag up from the bottom edge) stays at the visible bottom in a window, maximized or fullscreen.
+- Sound plays through the default Windows audio device, and the webOS volume and mute controls work.
+- SSH (port 2222) and the `ares` CLI work from Windows; see the guide below.
+
+The [WSL2 guide](docs/WSL.md) covers the installer options, SSH keys, the `ares` CLI, the browser and YouTube, and troubleshooting.
 
 ## Prerequisites
 
@@ -24,7 +77,7 @@ $ git checkout -t origin/<branch of the latest webOS OSE version>
 
 # Install and configure the build
 $ sudo scripts/prerequisites.sh
-$ ./mcf -p 0 -b 0 intel-corei7-64
+$ ./mcf -p 0 -b 0 qemux86-64
 
 # Start to build
 $ source oe-init-build-env
@@ -59,7 +112,7 @@ $ git checkout -t origin/<branch of the latest webOS OSE version>
 
 # Install and configure the build
 $ sudo scripts/prerequisites.sh
-$ ./mcf -p 0 -b 0 intel-corei7-64
+$ ./mcf -p 0 -b 0 qemux86-64
 
 # Download source codes and licenses
 $ source oe-init-build-env

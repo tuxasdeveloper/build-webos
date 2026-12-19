@@ -2,15 +2,22 @@
 
 ## Build on Linux
 
-From the configured build-webos checkout, run:
+Build on a Linux x86-64 host that meets the [webOS OSE system requirements](https://www.webosose.org/docs/guides/setup/system-requirements/). Chromium is built from source, so the first build takes many hours and a lot of disk space.
 
 ```bash
+git clone https://github.com/tuxasdeveloper/build-webos.git
+cd build-webos
+git checkout -t origin/Wrynose
+
+sudo scripts/prerequisites.sh
+./mcf -p 0 -b 0 wsl2
+
 source oe-init-build-env
 MACHINE=wsl2 bitbake webos-image
 ls -lh BUILD/deploy/images/wsl2/{webos-image-qemux86-64.tar.gz,setup-webos-wsl.ps1}
 ```
 
-Copy both files into the same folder on Windows. Use the script and image from the same build. The WSL-specific recipes preserve the D3D12 configuration for WebAppMgr and the compositor.
+The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name and shares build state with a QEMU x86-64 build in the same folder. Use a separate build folder if you build both. Copy both files into the same folder on Windows. Use the script and image from the same build. The WSL-specific recipes preserve the D3D12 configuration for WebAppMgr and the compositor, scale the webOS screen to the WSLg window, and route audio to the default Windows device.
 
 ## Install and launch on Windows
 
@@ -27,6 +34,8 @@ The script installs the distribution as `webOS` and creates **webOS OSE (GUI)** 
 To replace an existing installation, add `-Force` to the installer command. It exports the old distribution before unregistering it. The default backup path is `C:\WSL\webOS-backup-<timestamp>.tar`. The new installation needs its SSH key provisioned again.
 
 ![webOS OSE home screen in a WSLg window](images/webos-wsl/webos-home.png)
+
+Press **F11** to switch the window to fullscreen and back. The webOS screen scales to the window, and the Home gesture (drag up from the bottom edge) stays at the visible bottom edge in a window, maximized or fullscreen. Sound plays through the default Windows audio device.
 
 Open the colored grid icon on Home to see the installed apps.
 
