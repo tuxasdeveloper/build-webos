@@ -86,6 +86,8 @@ $ bitbake webos-image
 
 > **Note**: See also [Flashing webOS OSE](https://www.webosose.org/docs/guides/setup/flashing-webos-ose/).
 
+To run the `qemux86-64` image with GPU acceleration, see the [QEMU guide](docs/QEMU.md). On a host with more than one GPU, web apps stay black unless QEMU draws on a supported GPU.
+
 ## Copyright and License Information
 
 Unless otherwise specified, all content, including all source code files and documentation files in this repository are:
