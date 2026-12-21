@@ -36,7 +36,7 @@ $ source oe-init-build-env
 $ MACHINE=wsl2 bitbake webos-image
 ```
 
-The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name. When the build finishes, `BUILD/deploy/images/wsl2/` contains the two files you need:
+The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name. It builds in its own `BUILD-wsl2` folder, so a QEMU build in the same checkout keeps its image in `BUILD`. When the build finishes, `BUILD-wsl2/deploy/images/wsl2/` contains the two files you need:
 
 - `webos-image-qemux86-64.tar.gz`: the root file system of the distribution
 - `setup-webos-wsl.ps1`: the Windows installer

@@ -20,6 +20,7 @@
 
 # Other build products
 /BUILD/
+/BUILD-wsl2/
 /BUILD-ARTIFACTS/
 /Makefile
 TAGS

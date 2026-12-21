@@ -73,11 +73,11 @@ webos_layers = [
 
 ('meta-qt6',                  20, 'https://code.qt.io/yocto/meta-qt6.git',                  'branch=6.8,commit=7debcef4c81', ''),
 
-('meta-webos',                40, 'https://github.com/tuxasdeveloper/meta-webosose.git',     'branch=wrynose,commit=2377a7a3', ''),
+('meta-webos',                40, 'https://github.com/tuxasdeveloper/meta-webosose.git',     'branch=wrynose,commit=a35138c1', ''),
 
 ('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=wrynose,commit=39feb5cd54a', ''),
 ('meta-webos-raspberrypi',    51, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
-('meta-wsl2',                 50, 'https://github.com/tuxasdeveloper/meta-wsl2.git',        'branch=wrynose,commit=c54066c', ''),
+('meta-wsl2',                 50, 'https://github.com/tuxasdeveloper/meta-wsl2.git',        'branch=wrynose,commit=610feaeb', ''),
 ('meta-webos-wsl2',           52, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
 ('meta-flutter',              12, 'https://github.com/meta-flutter/meta-flutter.git',     'branch=wrynose,commit=4046ec4d5f1f', ''),
 ('meta-webos-flutter',        55, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),

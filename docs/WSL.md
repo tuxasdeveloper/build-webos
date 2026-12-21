@@ -14,10 +14,10 @@ sudo scripts/prerequisites.sh
 
 source oe-init-build-env
 MACHINE=wsl2 bitbake webos-image
-ls -lh BUILD/deploy/images/wsl2/{webos-image-qemux86-64.tar.gz,setup-webos-wsl.ps1}
+ls -lh BUILD-wsl2/deploy/images/wsl2/{webos-image-qemux86-64.tar.gz,setup-webos-wsl.ps1}
 ```
 
-The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name and shares build state with a QEMU x86-64 build in the same folder. Use a separate build folder if you build both. Copy both files into the same folder on Windows. Use the script and image from the same build. The WSL-specific recipes preserve the D3D12 configuration for WebAppMgr and the compositor, scale the webOS screen to the WSLg window, and route audio to the default Windows device.
+The `wsl2` machine builds on top of `qemux86-64`, so the image keeps that name. It uses its own `BUILD-wsl2` folder (`TMPDIR`), because in a shared folder a QEMU x86-64 build and a WSL2 build delete each other's image. Downloads and `sstate-cache` are shared, so packages that WSL2 does not change are not rebuilt. Copy both files into the same folder on Windows. Use the script and image from the same build. The WSL-specific recipes preserve the D3D12 configuration for WebAppMgr and the compositor, scale the webOS screen to the WSLg window, and route audio to the default Windows device.
 
 ## Install and launch on Windows
 
