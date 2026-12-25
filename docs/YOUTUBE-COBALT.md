@@ -6,27 +6,16 @@ This development app uses Cobalt 27.lts.30 at `bfcce9d91fc7c9da5083a071314d27be4
 
 The webOS port has its own repository, [cobalt-webos](https://github.com/tuxasdeveloper/cobalt-webos): the platform code, the patch that registers it in Cobalt's build, the app files and the scripts. The recipes in `meta-webos/recipes-webos/cobalt` of `meta-webosose` download it at the commit named in `cobalt-webos.inc`. The package group append is in `meta-webos/recipes-core/packagegroups`. To change the port, commit and push it there, then set the new commit in `cobalt-webos.inc`.
 
-On the Linux x86-64 build host, prepare a clean source directory with room for the gclient checkout of about 20 GB. The tar made from it has only what the loader needs, about 1 GB, and BitBake unpacks a second copy of that. Use a filesystem that supports executable files and symlinks. The script pins depot_tools and Cobalt and runs the DEPS hooks. It stops if a source file differs from the pinned commit, also when git does not report the change because the file is marked "assume unchanged".
-
-```bash
-git clone https://github.com/tuxasdeveloper/cobalt-webos.git
-cobalt-webos/scripts/prepare-cobalt-source.sh "$HOME/cobalt-source-build"
-```
-
-Copy the two settings printed at the end into the isolated build's `webos-local.conf`. The checksum identifies the local archive. Do not reuse a checksum from another checkout. Add the opt-in and set concurrency according to available memory.
-
-```bitbake
-WEBOS_YOUTUBE_COBALT = "1"
-PARALLEL_MAKE:pn-cobalt-starboard = "-j 6"
-```
-
-From the initialized build environment, use one machine at a time.
+YouTube TV is in `webos-image` for `raspberrypi5` and `qemux86-64` by default, so the normal build includes it. To leave it out, set `WEBOS_YOUTUBE_COBALT = "0"` in `webos-local.conf`.
 
 ```bash
 export MACHINE=raspberrypi5  # or qemux86-64
-bitbake com.webos.app.youtube.cobalt
-bitbake-getvar -r packagegroup-webos-systemapps RDEPENDS:packagegroup-webos-systemapps
+bitbake webos-image
 ```
+
+The loader builds from a small part of the Cobalt source. `cobalt-source.inc` names the Cobalt revision, the directories and files taken from it, and the commit of each outside repository. The task `do_fetch_cobalt` of `cobalt-starboard` fetches only those, at depth 1 and without the history, and keeps the result in `DL_DIR` as `cobalt-loader-<revision>-<pins>.tar`. It also writes the files that `gclient sync` would have generated. A change of the Cobalt revision needs the outside commits and the path list checked again.
+
+A source bundle of your own can replace the fetch, for example one made with `gclient` by `scripts/prepare-cobalt-source.sh` of cobalt-webos, which needs about 20 GB for the checkout. Set the two `COBALT_SOURCE_` lines it prints in `webos-local.conf`.
 
 ### Player backend
 

@@ -59,6 +59,22 @@ The script installs the distribution as `webOS` with systemd, adds a webOS OSE i
 
 The [WSL2 guide](docs/WSL.md) covers the installer options, SSH keys, the `ares` CLI, the browser and YouTube, and troubleshooting.
 
+## YouTube TV
+
+The image for `raspberrypi5` and `qemux86-64` includes YouTube TV as a native app, built from [Cobalt](https://github.com/youtube/cobalt) with the webOS port in [cobalt-webos](https://github.com/tuxasdeveloper/cobalt-webos). The [build steps below](#how-to-build-a-webos-ose-image) include it, with nothing to prepare by hand. The first build needs the network to fetch Cobalt's source and its prebuilt core.
+
+| App list | Account page | Video |
+|---|---|---|
+| ![webOS app list with YouTube (Cobalt)](https://raw.githubusercontent.com/tuxasdeveloper/cobalt-webos/main/docs/images/app-list.jpg) | ![YouTube TV account page](https://raw.githubusercontent.com/tuxasdeveloper/cobalt-webos/main/docs/images/account.jpg) | ![A video playing full screen](https://raw.githubusercontent.com/tuxasdeveloper/cobalt-webos/main/docs/images/video.jpg) |
+
+Screenshots from a QEMU virtual machine. The video is [Big Buck Bunny](https://peach.blender.org), © Blender Foundation, CC BY 3.0.
+
+- It plays H.264, VP8, VP9, AAC and Opus, decoded on the CPU: up to 1080p at 60 fps on the Raspberry Pi 5 and 720p at 30 fps on x86-64. There is no DRM.
+- To leave it out, set `WEBOS_YOUTUBE_COBALT = "0"` in `webos-local.conf`.
+- The core is Cobalt's QA build. Check its redistribution terms before you ship an image with it.
+
+How it works and what was measured: [YouTube TV on webOS OSE](docs/YOUTUBE-COBALT.md).
+
 ## Prerequisites
 
 Before you begin, make sure that you prepare the target device and systems that meet the [System Requirements](https://www.webosose.org/docs/guides/setup/system-requirements/).
