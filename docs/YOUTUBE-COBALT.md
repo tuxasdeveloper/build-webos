@@ -62,7 +62,7 @@ After preserving any known-good deployed image, build `bitbake webos-image` in t
 - YouTube uses the language of the webOS user interface. At start the loader reads `localeInfo` from the settings service (`locale_webos.cc`) and sets `LANG`, which Cobalt's locale comes from. A change of the language applies the next time the app starts. The app needs the `settings.query` permission. If the service does not answer within a second, `LANG` stays as it was.
 - With the `gmp` option, `starboard/webos/shared/player_worker_handler_gmp.cc` plays through g-media-pipeline. See [g-media-pipeline backend](#g-media-pipeline-backend). The next points on PulseAudio and on YUV composition describe the build without it.
 - The Pi uses Mesa Wayland EGL and OpenGL ES 3. The EGL filter avoids the 16-bit ABGR window format that QtWayland 6.8.5 mapped to an empty shader on the tested image. Cobalt draws its UI to an EGL pbuffer. A GLES shader composites that UI and the player's YUV planes onto one native Wayland surface. A separate subsurface took focus away from the card on this compositor.
-- VP9 profile 0 SDR is limited to 1920×1080 at 60 fps on the Raspberry Pi 5 (ARM64), and to 1280×720 at 30 fps on x86-64, with both backends. Both decode on the CPU. On a Pi 5, GStreamer decoded and color converted a synthetic 1080p clip at about 145 fps. The GPU handles rendering and color conversion. No HDMI device is hardcoded.
+- With g-media-pipeline the app plays H.264 (Baseline, Main, Extended and High profile), VP8, VP9 profile 0, AAC and Opus. The PulseAudio backend plays only VP9 and Opus. Video is 8-bit SDR, up to 1920×1080 at 60 fps on the Raspberry Pi 5 (ARM64) and 1280×720 at 30 fps on x86-64, with both backends. Both decode on the CPU. The Pi 5 has a hardware decoder for HEVC only, which this port does not use. On a Pi 5, GStreamer decoded and color converted a synthetic 1080p clip at about 145 fps. The GPU handles rendering and color conversion. No HDMI device is hardcoded.
 - Audio plays into the `pmedia` stream category. The launcher exports `PULSE_SINK=pmedia`, and the loader sets the same default when started without the launcher. palm-policy moves the stream from the `pmedia` null sink to the output device that audiod assigns to it. audiod assigns one output device to a contiguous range of virtual sinks per display. The display1 range in `audiod_sink_volume_policy_config.json` runs from `palerts` to `voipcall1` and contains both `pmedia` and `pdefaultapp`, so both get the same output (audiod-pro 127c6cd6, `set_sink_outputdevice_on_range` in pulseaudio-webos). Without a sink name, palm-policy would file the stream under `pdefaultapp` instead. That was the route in the device evidence below.
 - The PulseAudio sink is the webOS port's own, `starboard/webos/shared/audio_sink_pulse_webos.cc`, in place of `starboard/shared/pulse` and the Linux audio sink dispatcher. It links libpulse instead of loading it at run time. Cobalt's shared sink opened the stream with a `prebuf` of 0 and unpaused it after the first write. PulseAudio then keeps its clock running through an underrun and drops the audio written after it. On the Pi HDMI sink, which holds about 85 ms, the stream sat empty for seconds at a time during the first minute of a video. Audio crackled and parts were missing, and the video renderer logged media time jumps of about 140 ms in 10 ms and dropped frames. The webOS sink gives the stream a `prebuf` of 3072 frames, so an underrun waits for audio instead of skipping it. It triggers the stream at the end so a shorter tail still plays, and logs the stream start and underflows. `audio_sink_get_min_buffer_size_in_frames.cc` raises the renderer cache from 8192 to 15360 frames (320 ms at 48 kHz), since that cache includes the frames the device holds. The stream holds 16384 frames. With developer package 1.0.7 (prebuf only) four underflows remained in the first 0.7 s. With 1.0.8 the stream started with 14400 frames written. No underflow or dropped video frame was logged, and the queued audio stayed between 90 and 320 ms during playback.
 - Playback is reported to `com.webos.service.mediacontroller` through Cobalt's media session extension. See [Media ownership](#media-ownership).
@@ -112,7 +112,7 @@ In a separate QEMU x86-64 snapshot the developer package also registered, displa
 
 ## Deep links
 
-`launch_link_webos.cc` takes the link from the parameter `contentTarget`, or else from `target`. The value is a web URL, or only a query such as `v=<video id>`, which is added to `https://www.youtube.com/tv?`.
+`launch_link_webos.cc` takes the link from the parameter `contentTarget`, or else from `target`. The value is a web URL, or only a query such as `v=<video id>`, which is added to `https://www.youtube.com/tv?`. Do not use the form `https://www.youtube.com/tv#/watch?v=<video id>`: YouTube's page ignored it when it was sent to the running app.
 
 ```sh
 luna-send -n 1 luna://com.webos.service.applicationmanager/launch \
@@ -147,6 +147,7 @@ It needs these platform changes, all in this layer:
 | g-media-pipeline 0005 | videoconvert on the Pi 5. The compositor does not take I420 in shared memory. |
 | g-media-pipeline 0006 | The playback speed set with a segment. Before, it was set with an event that upstream GStreamer's sinks do not know. |
 | g-media-pipeline 0007 | FFmpeg decoders for VP8 and VP9 on QEMU. The QEMU settings named none, and every video stayed black. |
+| g-media-pipeline 0008 | The caps of a raw AAC stream set on the app source, for the same reason as in 0004 |
 | gstreamer1.0-plugins-base | The `opus` option |
 | umediaserver-configs 0001 | The Pi 4 resource configuration on the Pi 5. The Pi 5 had the desktop one with 2 VDEC units, and a 720p stream asks for 8. |
 
@@ -174,12 +175,29 @@ Limits:
 - A Developer Mode package plays, but cannot register its audio track with the audio service. appinstalld's generated role allows `com.webos.pipeline.*`, and g-media-pipeline registers `com.webos.pipeline<time>`, which the hub logs as `LSHUB_NO_NAME_PERMS`. The role in the image recipe allows it.
 - Lip sync has not been measured.
 
+### Codec results
+
+Measured on the Raspberry Pi 5 on 2026-12-25 with a local MediaSource page. The clips had a test picture and a 440 Hz tone. The sound was recorded from the monitor of the HDMI sink.
+
+| Video | Sound | Dropped frames | Sound output |
+|---|---|---|---|
+| H.264 1080p30 | AAC 48 kHz | 0 of 643 | 440 Hz tone |
+| VP8 1080p30 | Opus | 0 of 647 | 440 Hz tone |
+| VP8 1080p30 | AAC 48 kHz | 0 of 647 | 440 Hz tone |
+| H.264 1080p30 | Opus | 0 of 643 | 440 Hz tone |
+| H.264 1080p60, 8 Mbit/s | AAC 44.1 kHz | 3 of 1284 | 440 Hz tone |
+| VP8 1080p60, 8 Mbit/s | Opus | 1 of 1281 | 440 Hz tone |
+
+- After five seeks in a row, H.264 and VP8, both with AAC, went on without a dropped frame and with the same tone.
+- YouTube still chose VP9 for the test video `aqz-KE-bpKQ`.
+- In a QEMU VM on the same day, 720p30 clips in H.264 and VP8, each with AAC and with Opus, played without a dropped frame and with the same tone.
+
 ## Media ownership
 
 | Stage | With `gmp` (default) | Without `gmp` |
 |---|---|---|
 | MediaSource, demux | Cobalt | Cobalt |
-| Video and audio decode | GStreamer in g-media-pipeline, avdec_vp9 and opusdec, on the CPU | libvpx and libopus bundled in Cobalt, on the CPU |
+| Video and audio decode | GStreamer in g-media-pipeline, avdec_h264, avdec_vp8, avdec_vp9, avdec_aac and opusdec, on the CPU | libvpx and libopus bundled in Cobalt, on the CPU |
 | Video output | waylandsink, in a window exported below the app's surface | The webOS port's GLES compositor in the app's own Wayland surface |
 | Audio output | pulsesink on `default1` under palm-policy and audiod | The webOS port's PulseAudio sink in the `pmedia` category under palm-policy and audiod |
 | Media session and media keys | `com.webos.service.mediacontroller` through Cobalt's `dev.cobalt.extension.MediaSession` | The same |
