@@ -50,6 +50,9 @@
 # along with a list of the valid MACHINE-s
 #
 
+import os
+import runpy
+
 Distribution = "webos"
 
 # Supported MACHINE-s
@@ -73,7 +76,7 @@ webos_layers = [
 
 ('meta-qt6',                  20, 'https://code.qt.io/yocto/meta-qt6.git',                  'branch=6.8,commit=7debcef4c81', ''),
 
-('meta-webos',                40, 'https://github.com/tuxasdeveloper/meta-webosose.git',     'branch=wrynose,commit=a9740488', ''),
+('meta-webos',                40, 'https://github.com/tuxasdeveloper/meta-webosose.git',     'branch=wrynose,commit=6e3d6764', ''),
 
 ('meta-raspberrypi',          50, 'https://github.com/agherzan/meta-raspberrypi.git',       'branch=wrynose,commit=39feb5cd54a', ''),
 ('meta-webos-raspberrypi',    51, 'https://github.com/tuxasdeveloper/meta-webosose.git',          '', ''),
@@ -86,3 +89,10 @@ webos_layers = [
 
 ('meta-security',             76, 'https://git.yoctoproject.org/git/meta-security',         'branch=wrynose,commit=3b3a25cf5d2', ''),
 ]
+
+# Extra layers for this checkout only. weboslayers-local.py, next to this file
+# and not in Git, is read when it exists. It defines webos_layers in the same
+# format, and its entries are added to the list above.
+_local_layers = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weboslayers-local.py')
+if os.path.isfile(_local_layers):
+    webos_layers += runpy.run_path(_local_layers)['webos_layers']

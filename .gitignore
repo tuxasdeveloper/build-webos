@@ -44,5 +44,6 @@ latest_project_baselines*txt
 /oe-core
 /meta-*
 
-# Local override file
+# Local override files
 /webos-local.conf
+/weboslayers-local.py

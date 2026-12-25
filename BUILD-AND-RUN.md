@@ -33,6 +33,8 @@ git checkout wrynose             # the default branch
 ## 3. Local build settings
 
 Put machine-specific limits in `webos-local.conf` (top of the repo, not committed).
+To build with layers of your own, list them in `weboslayers-local.py` (same place and format as `weboslayers.py`,
+not committed) and run `./mcf` again.
 Example for a 24-core, 30 GB host:
 
 ```
